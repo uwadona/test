@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>RwaConnect</title>
+</head>
+<body>
+
+<h1>RwaConnect</h1>
+
+<!-- AUTH -->
+<h3>Sign Up</h3>
+<input id="su_user" placeholder="username">
+<input id="su_pass" type="password">
+<button onclick="signup()">Sign Up</button>
+
+<h3>Login</h3>
+<input id="li_user" placeholder="username">
+<input id="li_pass" type="password">
+<button onclick="login()">Login</button>
+
+<p id="msg"></p>
+
+<hr>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+
+  <!-- MENU -->
+  <div style="background:#ddd; padding:10px;">
+    <button onclick="showHome()">Home</button>
+    <button onclick="showProfile()">Profile</button>
+    <button onclick="showMessages()">Messages</button>
+    <button onclick="showNotifications()">Notifications</button>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- HOME -->
+  <div id="homePage">
+    <h3>Home</h3>
+
+    <input id="postInput" placeholder="Write post">
+    <button onclick="addPost()">Post</button>
+
+    <div id="feed"></div>
+
+    <h4>Users</h4>
+    <div id="userList"></div>
+  </div>
+
+  <!-- PROFILE -->
+  <div id="profilePage" style="display:none;">
+    <h3>Profile</h3>
+    <p id="profileName"></p>
+  </div>
+
+  <!-- MESSAGES -->
+  <div id="messagePage" style="display:none;">
+    <h3>Messages</h3>
+
+    <input id="msgInput" placeholder="message">
+    <button onclick="sendMessage()">Send</button>
+
+    <div id="messages"></div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div id="notifPage" style="display:none;">
+    <h3>Notifications</h3>
+    <div id="notifs"></div>
+  </div>
+
+</div>
+
+<script>
+
+/* DATA */
+let users = JSON.parse(localStorage.getItem("users")) || [];
+let posts = JSON.parse(localStorage.getItem("posts")) || [];
+let messages = JSON.parse(localStorage.getItem("messages")) || [];
+let notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+let follows = JSON.parse(localStorage.getItem("follows")) || {};
+
+/* SIGN UP */
+function signup(){
+  users.push({u:su_user.value, p:su_pass.value});
+  localStorage.setItem("users", JSON.stringify(users));
+  alert("Account created");
+}
+
+/* LOGIN */
+function login(){
+  let u = li_user.value;
+  let p = li_pass.value;
+
+  let found = users.find(x => x.u===u && x.p===p);
+
+  if(found){
+    localStorage.setItem("currentUser", u);
+    app.style.display="block";
+    msg.innerHTML="Login success";
+
+    showHome();
+    loadPosts();
+    loadUsers();
+    loadMessages();
+    loadNotifications();
+  } else {
+    msg.innerHTML="Wrong login";
+  }
+}
+
+/* LOGOUT */
+function logout(){
+  localStorage.removeItem("currentUser");
+  location.reload();
+}
+
+/* POSTS */
+function addPost(){
+  posts.push({user:currentUser(), text:postInput.value, likes:0});
+  localStorage.setItem("posts", JSON.stringify(posts));
+  postInput.value="";
+  loadPosts();
+}
+
+function loadPosts(){
+  feed.innerHTML="";
+  posts.forEach((p,i)=>{
+    feed.innerHTML += `
+      <div>
+        <b>${p.user}</b><br>
+        ${p.text}<br>
+        ❤️ ${p.likes}
+        <button onclick="likePost(${i})">Like</button>
+      </div>
+    `;
+  });
+}
+
+function likePost(i){
+  posts[i].likes++;
+  localStorage.setItem("posts", JSON.stringify(posts));
+
+  addNotification(posts[i].user, "Someone liked your post ❤️");
+  loadPosts();
+}
+
+/* FOLLOW */
+function loadUsers(){
+  userList.innerHTML="";
+  users.forEach(u=>{
+    if(u.u != currentUser()){
+      userList.innerHTML += `
+        <div>
+          ${u.u}
+          <button onclick="follow('${u.u}')">Follow</button>
+        </div>
+      `;
+    }
+  });
+}
+
+function follow(user){
+  let me = currentUser();
+  if(!follows[me]) follows[me]=[];
+
+  follows[me].push(user);
+  localStorage.setItem("follows", JSON.stringify(follows));
+
+  addNotification(user, me + " followed you 👥");
+}
+
+/* MESSAGES */
+function sendMessage(){
+  messages.push({
+    from:currentUser(),
+    text:msgInput.value
+  });
+
+  localStorage.setItem("messages", JSON.stringify(messages));
+  msgInput.value="";
+  loadMessages();
+}
+
+function loadMessages(){
+  messagesDiv.innerHTML="";
+  messages.forEach(m=>{
+    messagesDiv.innerHTML += `<div><b>${m.from}</b>: ${m.text}</div>`;
+  });
+}
+
+/* NOTIFICATIONS */
+function addNotification(user,text){
+  notifications.push({user,text});
+  localStorage.setItem("notifications", JSON.stringify(notifications));
+}
+
+function loadNotifications(){
+  notifs.innerHTML="";
+  notifications.forEach(n=>{
+    notifs.innerHTML += `<div>${n.text}</div>`;
+  });
+}
+
+/* NAV */
+function showHome(){
+  homePage.style.display="block";
+  profilePage.style.display="none";
+  messagePage.style.display="none";
+  notifPage.style.display="none";
+}
+
+function showProfile(){
+  homePage.style.display="none";
+  profilePage.style.display="block";
+  messagePage.style.display="none";
+  notifPage.style.display="none";
+
+  profileName.innerText=currentUser();
+}
+
+function showMessages(){
+  homePage.style.display="none";
+  profilePage.style.display="none";
+  messagePage.style.display="block";
+  notifPage.style.display="none";
+}
+
+function showNotifications(){
+  homePage.style.display="none";
+  profilePage.style.display="none";
+  messagePage.style.display="none";
+  notifPage.style.display="block";
+
+  loadNotifications();
+}
+
+/* HELP */
+function currentUser(){
+  return localStorage.getItem("currentUser");
+}
+
+</script>
+
+</body>
+</html>
